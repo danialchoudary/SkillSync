@@ -134,9 +134,9 @@ function buildJobsOnlyContext(jobs) {
 
 // Fallback model chain — quotas are per-model, so if one is exhausted we try the next
 const MODEL_CHAIN = [
-    'gemini-2.0-flash',        // Primary (if available and quota allows)
-    'gemini-1.5-flash-latest', // Fallback 1
-    'gemini-flash-latest',     // Fallback 2 (known to work in aiService.js)
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+    'gemini-2.0-flash',
 ];
 
 /**

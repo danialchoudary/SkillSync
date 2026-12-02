@@ -19,7 +19,7 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
  */
 async function getEmbedding(text) {
   try {
-    const model = genAI.getGenerativeModel({ model: 'text-embedding-004' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-embedding-001' });
     const result = await model.embedContent(text);
     return result.embedding.values;
   } catch (err) {
@@ -287,7 +287,7 @@ export async function shouldApply(job, user, prefs, matchScore) {
   if (prefs.mode === 'auto' && matchScore >= 75) return true;
 
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
     const prompt = `
 You are an AI career agent deciding whether to apply on behalf of a job seeker.
 

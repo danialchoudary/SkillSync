@@ -14,7 +14,7 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
  */
 export const analyzeMatch = async (job, candidate) => {
     try {
-        const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+        const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
         // Extract text from resume if available
         const resumeText = candidate.resumeUrl ? await extractTextFromPdf(candidate.resumeUrl) : "";
@@ -60,7 +60,7 @@ export const analyzeMatch = async (job, candidate) => {
  */
 export const generateCoverLetter = async (job, candidate) => {
     try {
-        const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+        const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
         const resumeText = candidate.resumeUrl ? await extractTextFromPdf(candidate.resumeUrl) : "";
 
