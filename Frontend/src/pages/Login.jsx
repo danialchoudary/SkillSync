@@ -21,6 +21,21 @@ export default function Login() {
 
   const handleErrorClose = () => setLocalError(null);
 
+  const demoAccounts = [
+    {
+      key: 'jobseeker',
+      label: 'Try as Job Seeker',
+      email: import.meta.env.VITE_DEMO_JOBSEEKER_EMAIL || 'danialchoudary255@gmail.com',
+      password: import.meta.env.VITE_DEMO_JOBSEEKER_PASSWORD || 'khan1220',
+    },
+    {
+      key: 'recruiter',
+      label: 'Try as Recruiter',
+      email: import.meta.env.VITE_DEMO_RECRUITER_EMAIL || 'danialchoudary256@gmail.com',
+      password: import.meta.env.VITE_DEMO_RECRUITER_PASSWORD || 'khan1221',
+    },
+  ];
+
   useEffect(() => {
     if (user) {
       if (user.role === "admin") navigate("/admin");
@@ -58,6 +73,7 @@ export default function Login() {
               loading={loading}
               error={localError}
               onErrorClose={handleErrorClose}
+              demoAccounts={demoAccounts}
             />
           </div>
 

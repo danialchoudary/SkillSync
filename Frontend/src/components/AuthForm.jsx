@@ -10,9 +10,8 @@ import PasswordField from './AuthForm/PasswordField';
 import ConfirmPasswordField from './AuthForm/ConfirmPasswordField';
 import ErrorMessage from './AuthForm/ErrorMessage';
 import SubmitButton from './AuthForm/SubmitButton';
-import ForgotPasswordLink from './AuthForm/ForgotPasswordLink';
 
-export default function AuthForm({ type = 'login', onSubmit, loading, error, onErrorClose }) {
+export default function AuthForm({ type = 'login', onSubmit, loading, error, onErrorClose, demoAccounts = [] }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [role, setRole] = useState('jobseeker');
@@ -104,8 +103,73 @@ export default function AuthForm({ type = 'login', onSubmit, loading, error, onE
     }
   };
 
+  const applyDemoCredentials = (account) => {
+    setPasswordError('');
+    setForm((prev) => ({
+      ...prev,
+      email: account.email,
+      password: account.password,
+      rememberMe: true,
+    }));
+    setEmailValid(emailRegex.test(account.email));
+    if (typeof onErrorClose === 'function') {
+      onErrorClose();
+    }
+  };
+
+  const loginWithDemoAccount = async (account) => {
+    if (type !== 'login') return;
+
+    applyDemoCredentials(account);
+    setSubmitting(true);
+
+    try {
+      await dispatch(
+        login({
+          email: account.email,
+          password: account.password,
+          rememberMe: true,
+        })
+      ).unwrap();
+    } catch {
+      // The auth slice already stores and displays login errors.
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6 w-full animate-in fade-in duration-500">
+      {type === 'login' && demoAccounts.length > 0 && (
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-[11px] font-bold text-[var(--color-text-secondary)] uppercase tracking-wider">Demo Access</h3>
+            <span className="text-[10px] text-[var(--color-text-tertiary)]">Portfolio mode</span>
+          </div>
+          <div className="mt-3 space-y-3">
+            {demoAccounts.map((account) => (
+              <div key={account.key} className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[var(--color-text-primary)]">{account.label}</p>
+                    <p className="text-[11px] text-[var(--color-text-secondary)] mt-1 break-all">Email: {account.email}</p>
+                    <p className="text-[11px] text-[var(--color-text-secondary)] break-all">Password: {account.password}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => loginWithDemoAccount(account)}
+                    disabled={submitting}
+                    className="shrink-0 rounded-md px-2.5 py-1.5 text-[11px] font-semibold bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-hover)] transition-colors"
+                  >
+                    Auto-fill + Login
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {type === 'register' && (
         <RoleToggle role={role} setRole={setRole} />
       )}
@@ -156,7 +220,6 @@ export default function AuthForm({ type = 'login', onSubmit, loading, error, onE
               />
               <span className="text-xs font-bold text-[var(--color-text-secondary)] group-hover:text-[var(--color-text-primary)] transition-colors">Keep me signed in</span>
             </label>
-            <ForgotPasswordLink />
           </div>
         )}
       </div>
