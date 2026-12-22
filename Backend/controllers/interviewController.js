@@ -111,25 +111,48 @@ export const updateInterviewStatus = async (req, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
-    
+
     if (!['scheduled', 'completed', 'cancelled'].includes(status)) {
       return res.status(400).json({ error: 'Invalid status.' });
     }
 
-    const interview = await Interview.findById(id);
-    if (!interview) {
-      return res.status(404).json({ error: 'Interview not found.' });
-    }
+    const role = req.user.role;
+    const userId = req.user._id;
+    const ownershipField = role === 'recruiter'
+      ? 'recruiterId'
+      : role === 'jobseeker'
+        ? 'jobSeekerId'
+        : null;
 
-    // Only the recruiter or the jobseeker involved can update it (usually just recruiter, but let's allow both for cancelling)
-    if (interview.recruiterId.toString() !== req.user.id.toString() && interview.jobSeekerId.toString() !== req.user.id.toString()) {
+    if (!ownershipField) {
       return res.status(403).json({ error: 'Unauthorized to update this interview.' });
     }
 
-    interview.status = status;
-    await interview.save();
+    const permittedStatuses = role === 'recruiter' ? ['completed', 'cancelled'] : ['cancelled'];
+    if (!permittedStatuses.includes(status)) {
+      return res.status(403).json({ error: 'You are not allowed to set this interview status.' });
+    }
 
-    return res.json(interview);
+    const interview = await Interview.findOneAndUpdate(
+      { _id: id, [ownershipField]: userId, status: 'scheduled' },
+      { $set: { status } },
+      { new: true, runValidators: true },
+    );
+
+    if (interview) {
+      return res.json(interview);
+    }
+
+    const existingInterview = await Interview.findById(id).select(`${ownershipField} status`);
+    if (!existingInterview) {
+      return res.status(404).json({ error: 'Interview not found.' });
+    }
+
+    if (existingInterview[ownershipField].toString() !== userId.toString()) {
+      return res.status(403).json({ error: 'Unauthorized to update this interview.' });
+    }
+
+    return res.status(409).json({ error: 'Only scheduled interviews can be updated.' });
   } catch (error) {
     console.error('Error updating interview status:', error);
     return res.status(500).json({ error: 'Failed to update interview status.' });
