@@ -458,8 +458,8 @@ export default function useMessagesPage({ locationPathname, locationSearch, navi
         return bTimestamp - aTimestamp;
       }
 
-      const aLabel = (a.role === 'recruiter' ? a.companyName : a.name) || a.email || '';
-      const bLabel = (b.role === 'recruiter' ? b.companyName : b.name) || b.email || '';
+      const aLabel = (a.role === 'recruiter' ? a.companyName : a.name) || '';
+      const bLabel = (b.role === 'recruiter' ? b.companyName : b.name) || '';
       return aLabel.localeCompare(bLabel);
     });
   }, [users, currentUserId, search, lastMessageAtByUser]);

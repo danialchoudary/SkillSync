@@ -34,7 +34,7 @@ export default function ChatWindow({
                   />
                 ) : (
                   <div className="w-10 h-10 rounded-full bg-[var(--color-accent)] flex items-center justify-center text-white font-semibold text-sm">
-                    {(selectedUser.name || selectedUser.companyName || selectedUser.email || 'U')[0].toUpperCase()}
+                    {(selectedUser.name || selectedUser.companyName || 'U')[0].toUpperCase()}
                   </div>
                 )}
                 {isUserOnline && (
@@ -45,7 +45,7 @@ export default function ChatWindow({
                 <h2 className="text-sm font-semibold text-[var(--color-text-primary)] truncate">
                   {selectedUser.role === 'recruiter'
                     ? (selectedUser.companyName || 'Unnamed Company')
-                    : (selectedUser.name || selectedUser.email)}
+                    : (selectedUser.name || 'Job Seeker')}
                 </h2>
                 <p className="text-xs text-[var(--color-text-tertiary)]">
                   {selectedUser.role === 'recruiter' ? 'Recruiter' : 'Job Seeker'} - {isUserOnline ? 'Active now' : 'Offline'}

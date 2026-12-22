@@ -129,7 +129,7 @@ export default function Messages() {
           }
         }}
         title="Delete Conversation"
-        message={`Are you sure you want to permanently delete your conversation with ${userToDelete?.name || userToDelete?.companyName || userToDelete?.email}? This action cannot be undone.`}
+        message={`Are you sure you want to permanently delete your conversation with ${userToDelete?.name || userToDelete?.companyName || 'this user'}? This action cannot be undone.`}
         confirmText="Delete"
         cancelText="Cancel"
         type="danger"

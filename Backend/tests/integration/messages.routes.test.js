@@ -11,6 +11,7 @@ let baseUrl;
 
 const originalUserFindById = User.findById;
 const originalUserExists = User.exists;
+const originalUserFind = User.find;
 const originalMessageCreate = Message.create;
 const originalMessageFind = Message.find;
 const originalMessageFindById = Message.findById;
@@ -18,6 +19,7 @@ const originalMessageFindById = Message.findById;
 function restoreModelStubs() {
   User.findById = originalUserFindById;
   User.exists = originalUserExists;
+  User.find = originalUserFind;
   Message.create = originalMessageCreate;
   Message.find = originalMessageFind;
   Message.findById = originalMessageFindById;
@@ -61,6 +63,45 @@ async function request(path, options = {}) {
 function bearerToken(userId) {
   return jwt.sign({ id: userId }, process.env.JWT_SECRET);
 }
+
+test('GET /users returns messaging profile fields without exposing email addresses', async () => {
+  const currentUserId = '507f1f77bcf86cd799439030';
+  let selectedFields;
+
+  await withMockedUser(
+    { _id: currentUserId, id: currentUserId },
+    async () => {
+      User.find = async (filter, projection) => {
+        assert.equal(filter._id.$ne, currentUserId);
+        selectedFields = projection;
+        return [{
+          _id: '507f1f77bcf86cd799439031',
+          name: 'Candidate One',
+          role: 'jobseeker',
+          companyName: undefined,
+          companyLogo: undefined,
+          profilePicture: 'https://images.example.com/candidate.png',
+        }];
+      };
+
+      const token = bearerToken(currentUserId);
+      const { response, body } = await request('/users', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      assert.equal(response.status, 200);
+      assert.deepEqual(body, [{
+        _id: '507f1f77bcf86cd799439031',
+        name: 'Candidate One',
+        role: 'jobseeker',
+        profilePicture: 'https://images.example.com/candidate.png',
+      }]);
+      assert.equal(selectedFields.includes('email'), false);
+      assert.equal('email' in body[0], false);
+      assert.equal('password' in body[0], false);
+    },
+  );
+});
 
 async function withMockedUser(user, fn) {
   User.findById = async () => user;

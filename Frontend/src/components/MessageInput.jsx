@@ -149,7 +149,7 @@ export default function MessageInput({ input, setInput, sending, selectedUser, c
                 if (canSend) handleSendMessage(e);
               }
             }}
-            placeholder={`Message ${selectedUser.role === 'recruiter' ? (selectedUser.companyName || 'Company') : (selectedUser.name || selectedUser.email)}`}
+            placeholder={`Message ${selectedUser.role === 'recruiter' ? (selectedUser.companyName || 'Company') : (selectedUser.name || 'this user')}`}
             disabled={isDisabled}
           />
 

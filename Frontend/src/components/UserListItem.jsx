@@ -90,7 +90,7 @@ export default function UserListItem({ user, selectedUser, unread, isOnline, onU
             `}>
               {user.role === 'recruiter'
                 ? (user.companyName || 'Unnamed Company')
-                : (user.name || user.email)
+                : (user.name || 'Unnamed User')
               }
             </h3>
             {unread > 0 && (
@@ -128,7 +128,7 @@ export default function UserListItem({ user, selectedUser, unread, isOnline, onU
                 onDeleteUser(user);
               }}
               title="Delete Chat"
-              aria-label={`Delete chat with ${user.name || user.companyName || user.email}`}
+              aria-label={`Delete chat with ${user.name || user.companyName || 'this user'}`}
             >
               <FaTrash size={12} />
             </button>

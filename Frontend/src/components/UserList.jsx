@@ -70,7 +70,7 @@ export default function UserList({
             ) : (
               <ul className="divide-y divide-[var(--color-border)]">
                 {users.map((user, idx) => (
-                  <li key={user._id || user.email || idx}>
+                  <li key={user._id || idx}>
                     <UserListItem
                       user={user}
                       selectedUser={selectedUser}
