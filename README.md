@@ -78,7 +78,6 @@ This makes the project stand out as more than a standard job board. It combines 
 - Mongoose
 - Socket.IO
 - Cloudinary
-- Twilio SMS OTP
 - Google Gemini AI integration
 
 ### Frontend

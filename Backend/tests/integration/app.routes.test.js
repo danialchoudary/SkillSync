@@ -37,33 +37,6 @@ async function request(path, options = {}) {
   return { response, body };
 }
 
-async function withEnv(overrides, fn) {
-  const keys = Object.keys(overrides);
-  const previous = {};
-
-  for (const key of keys) {
-    previous[key] = process.env[key];
-    const next = overrides[key];
-    if (typeof next === 'undefined') {
-      delete process.env[key];
-    } else {
-      process.env[key] = next;
-    }
-  }
-
-  try {
-    await fn();
-  } finally {
-    for (const key of keys) {
-      if (typeof previous[key] === 'undefined') {
-        delete process.env[key];
-      } else {
-        process.env[key] = previous[key];
-      }
-    }
-  }
-}
-
 test('GET / returns API health text', async () => {
   const { response, body } = await request('/');
 
@@ -89,22 +62,40 @@ test('GET /api/hello returns 401 when bearer token is invalid', async () => {
   assert.equal(body.error, 'Invalid token');
 });
 
-test('GET /health/sms returns 503 when SMS transport is not configured', async () => {
-  await withEnv(
-    {
-      TWILIO_ACCOUNT_SID: undefined,
-      TWILIO_AUTH_TOKEN: undefined,
-      TWILIO_FROM_NUMBER: undefined,
-      NODE_ENV: 'production',
-    },
-    async () => {
-      const { response, body } = await request('/health/sms');
+test('CORS allows the configured production origin and rejects untrusted Vercel origins', async () => {
+  const previousFrontendUrl = process.env.FRONTEND_URL;
+  const previousNodeEnv = process.env.NODE_ENV;
+  process.env.FRONTEND_URL = 'https://skillsync.example.com';
+  process.env.NODE_ENV = 'production';
 
-      assert.equal(response.status, 503);
-      assert.equal(body.ok, false);
-      assert.match(body.error, /TWILIO_ACCOUNT_SID|TWILIO_AUTH_TOKEN|TWILIO_FROM_NUMBER/);
-    },
-  );
+  try {
+    const trusted = await request('/', {
+      headers: { Origin: process.env.FRONTEND_URL },
+    });
+    assert.equal(trusted.response.headers.get('access-control-allow-origin'), process.env.FRONTEND_URL);
+    assert.equal(trusted.response.headers.get('access-control-allow-credentials'), 'true');
+
+    const untrusted = await request('/', {
+      headers: { Origin: 'https://attacker-skill-sync.vercel.app' },
+    });
+    assert.equal(untrusted.response.headers.get('access-control-allow-origin'), null);
+
+    const localhost = await request('/', {
+      headers: { Origin: 'http://localhost:5173' },
+    });
+    assert.equal(localhost.response.headers.get('access-control-allow-origin'), null);
+  } finally {
+    if (typeof previousFrontendUrl === 'undefined') {
+      delete process.env.FRONTEND_URL;
+    } else {
+      process.env.FRONTEND_URL = previousFrontendUrl;
+    }
+    if (typeof previousNodeEnv === 'undefined') {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = previousNodeEnv;
+    }
+  }
 });
 
 test('Unknown routes return JSON 404 payload', async () => {

@@ -12,18 +12,6 @@ function isValidObjectId(value) {
  * @param {Server} io - The Socket.IO server instance.
  */
 export function registerMessageHandlers(socket, io) {
-    // Join a private room for 1-on-1 chat
-    socket.on('join_room', (roomId) => {
-        socket.join(roomId);
-        console.log(`[Socket] User ${socket.user._id} joined room ${roomId}`);
-    });
-
-    // Leave a room
-    socket.on('leave_room', (roomId) => {
-        socket.leave(roomId);
-        console.log(`[Socket] User ${socket.user._id} left room ${roomId}`);
-    });
-
     /**
      * Expected payload:
      * { receiverId: string, content: string }

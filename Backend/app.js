@@ -17,28 +17,18 @@ import notificationsRouter from './routes/notifications.js';
 import interviewsRouter from './routes/interviews.js';
 import agentRouter from './routes/agent.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { isAllowedOrigin } from './utils/corsConfig.js';
 
 const backendRoot = path.dirname(fileURLToPath(import.meta.url));
-
-const allowedOrigins = [
-  "http://localhost:5173",
-  process.env.FRONTEND_URL
-].filter(Boolean);
 
 const app = express();
 app.set('trust proxy', 1); // Trust Render's proxy for HTTPS detection
 app.use(cors({
   origin: function(origin, callback) {
-    if (!origin) return callback(null, true);
-    
-    // Allow localhost, exact matches, and any vercel preview URL for skill-sync
-    if (
-      allowedOrigins.includes(origin) || 
-      (origin.includes('skill-sync') && origin.endsWith('.vercel.app'))
-    ) {
+    if (isAllowedOrigin(origin)) {
       return callback(null, true);
     }
-    
+
     return callback(new Error('Not allowed by CORS'), false);
   },
   credentials: true,

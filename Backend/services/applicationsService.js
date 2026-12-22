@@ -17,14 +17,18 @@ export async function listApplicationsByJob(jobId) {
   return applications.map(serializeApplication);
 }
 
-export async function findApplicationById(applicationId) {
-  return JobApplication.findById(applicationId);
+export async function findApplicationWithJob(applicationId) {
+  return JobApplication.findById(applicationId).populate('jobId', 'recruiter');
 }
 
-export async function updateStatus(applicationDoc, status) {
-  applicationDoc.status = normalizeApplicationStatus(status);
-  await applicationDoc.save();
-  return serializeApplication(applicationDoc);
+export async function updateStatusForJob(applicationId, jobId, status) {
+  const application = await JobApplication.findOneAndUpdate(
+    { _id: applicationId, jobId },
+    { $set: { status: normalizeApplicationStatus(status) } },
+    { new: true, runValidators: true },
+  );
+
+  return application ? serializeApplication(application) : null;
 }
 
 export async function findExistingApplication(jobId, jobSeekerId) {

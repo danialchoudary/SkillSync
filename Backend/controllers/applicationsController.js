@@ -2,12 +2,12 @@ import { isValidApplicationStatus } from '../utils/applicationStatus.js';
 import {
   analyzeApplicationMatch,
   createApplication,
-  findApplicationById,
+  findApplicationWithJob,
   findApplicationWithDetails,
   findExistingApplication,
   listApplicationsByJob,
   listApplicationsByJobSeeker,
-  updateStatus,
+  updateStatusForJob,
 } from '../services/applicationsService.js';
 import { createNotification } from '../services/notificationService.js';
 import { generateCoverLetter } from '../services/aiService.js';
@@ -20,7 +20,10 @@ export async function getApplicantsForJob(req, res) {
       return res.status(403).json({ error: 'Access denied' });
     }
 
-    const applications = await listApplicationsByJob(req.params.jobId);
+    const job = await Job.findOne({ _id: req.params.jobId, recruiter: req.user._id }).select('_id');
+    if (!job) return res.status(403).json({ error: 'Access denied' });
+
+    const applications = await listApplicationsByJob(job._id);
     return res.json(applications);
   } catch (err) {
     console.error('Fetch applicants error:', err);
@@ -39,20 +42,28 @@ export async function updateApplicationStatus(req, res) {
       return res.status(400).json({ error: 'Invalid status.' });
     }
 
-    const application = await findApplicationById(req.params.id);
+    const application = await findApplicationWithJob(req.params.id);
     if (!application) {
       return res.status(404).json({ error: 'Application not found.' });
     }
 
-    const updatedApplication = await updateStatus(application, status);
+    const job = application.jobId;
+    if (!job?.recruiter || job.recruiter.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    const updatedApplication = await updateStatusForJob(application._id, job._id, status);
+    if (!updatedApplication) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
     
     // Notify job seeker with job and company details
-    const job = await Job.findById(application.jobId).populate('recruiter', 'companyName');
-    const jobTitle = job ? job.title : 'a job';
-    const companyName = job?.recruiter?.companyName ? ` at ${job.recruiter.companyName}` : '';
+    const jobDetails = await Job.findById(job._id).populate('recruiter', 'companyName');
+    const jobTitle = jobDetails ? jobDetails.title : 'a job';
+    const companyName = jobDetails?.recruiter?.companyName ? ` at ${jobDetails.recruiter.companyName}` : '';
 
     await createNotification(
-      application.jobSeekerId,
+      updatedApplication.jobSeekerId,
       'application_status_update',
       'Application Status Updated',
       `Your application for ${jobTitle}${companyName} has been updated to ${status}.`,

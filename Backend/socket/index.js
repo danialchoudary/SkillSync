@@ -1,6 +1,7 @@
 import { Server } from 'socket.io';
 import { socketAuthMiddleware } from './middleware/socketAuth.js';
 import { registerMessageHandlers } from './handlers/messageHandler.js';
+import { getAllowedOrigins } from '../utils/corsConfig.js';
 
 let io = null;
 const userConnectionCounts = new Map();
@@ -38,10 +39,7 @@ function getOnlineUserIds() {
 export function initSocket(httpServer) {
     io = new Server(httpServer, {
         cors: {
-            origin: [
-                'http://localhost:5173',
-                process.env.FRONTEND_URL,
-            ].filter(Boolean),
+            origin: getAllowedOrigins(),
             credentials: true,
         },
         // For production horizontal scaling, uncomment the Redis adapter setup below:

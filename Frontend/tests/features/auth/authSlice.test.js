@@ -7,7 +7,6 @@ import authReducer, {
   login,
   logout,
   register,
-  verifyEmail,
 } from '../../../src/features/auth/authSlice.js';
 import api from '../../../src/services/api.js';
 
@@ -124,19 +123,6 @@ test('register success stores token and user when returned', async () => {
   assert.equal(action.type, 'auth/register/fulfilled');
   assert.deepEqual(store.getState().auth.user, user);
   assert.equal(localStorage.getItem('token'), 'register-token');
-});
-
-test('verifyEmail success stores token and sets verified user', async () => {
-  const verifiedUser = { id: 'u3', email: 'verified@example.com', isVerified: true };
-
-  api.post = async () => ({ data: { user: verifiedUser, token: 'verify-token' } });
-
-  const store = createStore();
-  const action = await store.dispatch(verifyEmail({ email: 'verified@example.com', code: '123456' }));
-
-  assert.equal(action.type, 'auth/verifyEmail/fulfilled');
-  assert.deepEqual(store.getState().auth.user, verifiedUser);
-  assert.equal(localStorage.getItem('token'), 'verify-token');
 });
 
 test('logout success clears token and user state', async () => {

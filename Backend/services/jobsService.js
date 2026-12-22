@@ -17,9 +17,16 @@ export function getOptionalUserIdFromRequest(req, jwtSecret) {
 }
 
 export async function updateJobForRecruiter(jobId, recruiterId, updates) {
+  const editableFields = ['title', 'company', 'description', 'location', 'salary', 'skills', 'experience'];
+  const safeUpdates = Object.fromEntries(
+    editableFields
+      .filter((field) => Object.prototype.hasOwnProperty.call(updates, field))
+      .map((field) => [field, updates[field]]),
+  );
+
   return Job.findOneAndUpdate(
     { _id: jobId, recruiter: recruiterId },
-    updates,
+    safeUpdates,
     { new: true, runValidators: true },
   );
 }

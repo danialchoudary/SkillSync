@@ -83,44 +83,20 @@ test('loginUser returns 400 when password does not match', async () => {
   assert.equal(res.body.error, 'Invalid credentials');
 });
 
-test('loginUser returns 401 when email is not verified', async () => {
-  const originalFindOne = User.findOne;
-  const originalError = console.error;
-  console.error = () => {};
-
-  User.findOne = async () => ({
-    email: 'pending@example.com',
-    isVerified: false,
-    comparePassword: async () => true,
-  });
-
-  const req = { body: { email: 'pending@example.com', password: 'secret123' } };
-  const res = createMockResponse();
-
-  try {
-    await loginUser(req, res);
-  } finally {
-    User.findOne = originalFindOne;
-    console.error = originalError;
-  }
-
-  assert.equal(res.statusCode, 401);
-  assert.equal(res.body.needsVerification, true);
-  assert.equal(res.body.email, 'pending@example.com');
-});
-
 test('loginUser returns user + token and sets remember-me cookie options', async () => {
   const originalFindOne = User.findOne;
-  const originalNodeEnv = process.env.NODE_ENV;
+  const envKeys = ['JWT_SECRET', 'NODE_ENV', 'FRONTEND_URL', 'BACKEND_URL'];
+  const previousEnv = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]));
   process.env.JWT_SECRET = 'auth-controller-test-secret';
   process.env.NODE_ENV = 'test';
+  delete process.env.FRONTEND_URL;
+  delete process.env.BACKEND_URL;
 
   User.findOne = async () => ({
     _id: 'u-login-1',
     name: 'Test User',
     email: 'test@example.com',
     role: 'recruiter',
-    isVerified: true,
     comparePassword: async () => true,
   });
 
@@ -137,10 +113,12 @@ test('loginUser returns user + token and sets remember-me cookie options', async
     await loginUser(req, res);
   } finally {
     User.findOne = originalFindOne;
-    if (typeof originalNodeEnv === 'undefined') {
-      delete process.env.NODE_ENV;
-    } else {
-      process.env.NODE_ENV = originalNodeEnv;
+    for (const key of envKeys) {
+      if (typeof previousEnv[key] === 'undefined') {
+        delete process.env[key];
+      } else {
+        process.env[key] = previousEnv[key];
+      }
     }
   }
 
@@ -154,6 +132,6 @@ test('loginUser returns user + token and sets remember-me cookie options', async
   assert.equal(res.cookieArgs.name, 'token');
   assert.equal(res.cookieArgs.options.httpOnly, true);
   assert.equal(res.cookieArgs.options.sameSite, 'lax');
-  assert.equal(res.cookieArgs.options.secure, false);
+  assert.equal(Boolean(res.cookieArgs.options.secure), false);
   assert.equal(res.cookieArgs.options.maxAge, 30 * 24 * 60 * 60 * 1000);
 });
